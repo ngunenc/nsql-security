@@ -2,19 +2,19 @@
 
 namespace nsql\security;
 
-use nsql\database\security\sensitive_data_filter;
-use nsql\database\config;
-use nsql\database\traits\log_path_trait;
+use nsql\database\security\SensitiveDataFilter;
+use nsql\database\Config;
+use nsql\database\traits\LogPathTrait;
 
-class audit_logger
+class AuditLogger
 {
-    use log_path_trait;
+    use LogPathTrait;
 
     private string $log_file;
 
     public function __construct(?string $log_file = null)
     {
-        $default = config::get('audit_log_file', 'audit_log.txt');
+        $default = Config::get('audit_log_file', 'audit_log.txt');
         $this->log_file = $this->resolve_log_path($log_file ?? (string)$default);
         $this->ensure_log_directory(dirname($this->log_file));
     }
@@ -33,7 +33,7 @@ class audit_logger
             'event_type' => $event_type,
             'severity' => $severity,
             'description' => $description,
-            'ip_address' => security_manager::get_client_ip(),
+            'ip_address' => SecurityManager::get_client_ip(),
             'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'unknown',
             'session_id' => session_id() ?: 'no_session',
             'context' => $this->sanitize_sensitive_data($context),
@@ -140,7 +140,7 @@ class audit_logger
      */
     private function sanitize_sensitive_data(array $data): array
     {
-        return sensitive_data_filter::mask_array($data);
+        return SensitiveDataFilter::mask_array($data);
     }
 
     /**
@@ -177,7 +177,7 @@ class audit_logger
 
     private function rotate_if_needed(string $file): void
     {
-        $max = (int)config::get('log_max_size', 1048576); // 1MB varsayılan
+        $max = (int)Config::get('log_max_size', 1048576); // 1MB varsayılan
         if (is_file($file) && filesize($file) > $max) {
             $rotated = $file . '.' . date('Ymd_His');
             @rename($file, $rotated);

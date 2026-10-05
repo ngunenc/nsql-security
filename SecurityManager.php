@@ -2,36 +2,36 @@
 
 namespace nsql\security;
 
-use nsql\database\security\sensitive_data_filter;
-use nsql\database\config;
-use nsql\database\nsql;
+use nsql\database\security\SensitiveDataFilter;
+use nsql\database\Config;
+use nsql\database\Nsql;
 
-class security_manager
+class SecurityManager
 {
-    private rate_limiter $rate_limiter;
-    private sensitive_data_filter $data_filter;
-    private encryption $encryption;
-    private audit_logger $audit_logger;
+    private RateLimiter $rate_limiter;
+    private SensitiveDataFilter $data_filter;
+    private Encryption $encryption;
+    private AuditLogger $audit_logger;
 
     /**
-     * @param nsql|null $db check_rate_limit() için gerekli (rate_limits tablosu bu bağlantıda tutulur)
+     * @param Nsql|null $db check_rate_limit() için gerekli (rate_limits tablosu bu bağlantıda tutulur)
      */
-    public function __construct(?nsql $db = null)
+    public function __construct(?Nsql $db = null)
     {
-        $this->rate_limiter = new rate_limiter($db);
-        $this->data_filter = new sensitive_data_filter();
-        $this->encryption = new encryption();
-        $this->audit_logger = new audit_logger();
+        $this->rate_limiter = new RateLimiter($db);
+        $this->data_filter = new SensitiveDataFilter();
+        $this->encryption = new Encryption();
+        $this->audit_logger = new AuditLogger();
     }
 
     /**
      * Güvenli oturum başlatma.
      *
-     * @deprecated 1.5.30 `nsql::secure_session_start()` / `session_manager` kullanın; bu metot ona delege eder.
+     * @deprecated 1.5.30 `Nsql::secure_session_start()` / `SessionManager` kullanın; bu metot ona delege eder.
      */
     public static function secure_session_start(array $config = []): void
     {
-        nsql::secure_session_start($config);
+        Nsql::secure_session_start($config);
     }
 
     /**
@@ -60,7 +60,7 @@ class security_manager
      */
     public static function get_client_ip(): string
     {
-        return ip_resolver::from_config()->client_ip();
+        return IpResolver::from_config()->client_ip();
     }
 
     /**
@@ -68,7 +68,7 @@ class security_manager
      */
     public static function is_https(): bool
     {
-        return ip_resolver::from_config()->is_https();
+        return IpResolver::from_config()->is_https();
     }
 
     /**
@@ -80,7 +80,7 @@ class security_manager
             session_start();
         }
 
-        return session_manager::get_csrf_token();
+        return SessionManager::get_csrf_token();
     }
 
     /**
@@ -92,7 +92,7 @@ class security_manager
             session_start();
         }
 
-        return session_manager::validate_csrf_token($token);
+        return SessionManager::validate_csrf_token($token);
     }
 
     /**
@@ -109,7 +109,7 @@ class security_manager
      */
     public static function validate_input(mixed $value, array $rules): bool
     {
-        return \nsql\database\validation\validator::validate($value, $rules);
+        return \nsql\database\validation\Validator::validate($value, $rules);
     }
 
     /**
@@ -117,7 +117,7 @@ class security_manager
      */
     public static function validate_inputs(array $data, array $rules): array
     {
-        return \nsql\database\validation\validator::validate_many($data, $rules);
+        return \nsql\database\validation\Validator::validate_many($data, $rules);
     }
 
     /**
@@ -144,7 +144,7 @@ class security_manager
         }
 
         if ($matched) {
-            if (config::get('security_strict_mode', false)) {
+            if (Config::get('security_strict_mode', false)) {
                 throw new \InvalidArgumentException('Tehlikeli SQL kalıbı tespit edildi.');
             }
             self::log_event('sql_pattern_warning', 'Tehlikeli SQL kalıbı tespit edildi', [
@@ -170,7 +170,7 @@ class security_manager
             ! empty($masked_context) ? json_encode($masked_context, JSON_UNESCAPED_UNICODE) : ''
         );
 
-        $path = config::resolve_log_path($log_file);
+        $path = Config::resolve_log_path($log_file);
         $dir = dirname($path);
         if (! is_dir($dir)) {
             @mkdir($dir, 0775, true);
@@ -183,7 +183,7 @@ class security_manager
      */
     private static function mask_sensitive_data(array $data): array
     {
-        return sensitive_data_filter::mask_array($data);
+        return SensitiveDataFilter::mask_array($data);
     }
 
     /**
@@ -200,7 +200,7 @@ class security_manager
 
         foreach ($patterns as $pattern) {
             if (preg_match($pattern, $sql)) {
-                if (config::get('security_strict_mode', false)) {
+                if (Config::get('security_strict_mode', false)) {
                     throw new \InvalidArgumentException('Doğrudan değer kullanımı tespit edildi. Prepared statements kullanın.');
                 }
                 self::log_event('prepared_stmt_warning', 'Doğrudan değer kullanımı tespit edildi', [
@@ -237,7 +237,7 @@ class security_manager
         }
 
         if ($matched) {
-            if (config::get('security_strict_mode', false)) {
+            if (Config::get('security_strict_mode', false)) {
                 throw new \RuntimeException('Potansiyel SQL Enjeksiyon tespit edildi!');
             }
             self::log_event('sql_injection_warning', 'Potansiyel SQL Enjeksiyon tespit edildi', [
@@ -256,7 +256,7 @@ class security_manager
         $validated_params = [];
         foreach ($params as $key => $value) {
             // Validator kullanarak SQL parametre validation
-            if (!\nsql\database\validation\validator::validate_sql_param($value)) {
+            if (!\nsql\database\validation\Validator::validate_sql_param($value)) {
                 throw new \InvalidArgumentException("Geçersiz parametre tipi: $key (array/object/resource kullanılamaz)");
             }
 
@@ -264,7 +264,7 @@ class security_manager
                 // Potansiyel tehlikeli kalıplar (mutasyon yok, sadece tespit)
                 $danger = (bool)preg_match('/(--|;|\/\*|\*\/|xp_|INTO\s+OUTFILE|UNION\s+SELECT)/i', $value);
                 if ($danger) {
-                    if (config::get('security_strict_mode', false)) {
+                    if (Config::get('security_strict_mode', false)) {
                         throw new \InvalidArgumentException('Şüpheli parametre içeriği tespit edildi');
                     }
                     self::log_event('param_suspicious', 'Şüpheli parametre içeriği tespit edildi', [
@@ -324,7 +324,7 @@ class security_manager
      */
     private static function log_event(string $event_type, string $description, array $context = [], string $severity = 'warning'): void
     {
-        $logger = new audit_logger();
+        $logger = new AuditLogger();
         $logger->log_security_event($event_type, $description, $context, $severity);
     }
 }

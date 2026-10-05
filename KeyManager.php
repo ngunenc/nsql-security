@@ -9,7 +9,7 @@ use RuntimeException;
  *
  * Güvenli key yönetimi, rotation ve storage sağlar
  */
-class key_manager
+class KeyManager
 {
     private const KEY_STORAGE_FILE = 'storage/keys/encryption.key';
     private const KEY_MIN_LENGTH = 32;
@@ -35,7 +35,7 @@ class key_manager
         }
 
         // 2. Config'den al
-        $key = \nsql\database\config::get('encryption_key');
+        $key = \nsql\database\Config::get('encryption_key');
         if (!empty($key)) {
             return self::validate_key($key);
         }
@@ -56,7 +56,7 @@ class key_manager
     /**
      * Yeni encryption key oluşturur
      *
-     * @return string Yeni encryption key
+     * @return string Yeni Encryption key
      */
     public static function generate_key(): string
     {
@@ -286,12 +286,12 @@ class key_manager
      */
     private static function get_storage_path(): string
     {
-        $project_root = \nsql\database\config::get_project_root();
-        if (\nsql\database\config::is_vendor_package_path($project_root)) {
-            $project_root = \nsql\database\config::resolve_away_from_vendor($project_root);
+        $project_root = \nsql\database\Config::get_project_root();
+        if (\nsql\database\Config::is_vendor_package_path($project_root)) {
+            $project_root = \nsql\database\Config::resolve_away_from_vendor($project_root);
         }
 
-        $storage_file = \nsql\database\config::get('encryption_key_storage', self::KEY_STORAGE_FILE);
+        $storage_file = \nsql\database\Config::get('encryption_key_storage', self::KEY_STORAGE_FILE);
 
         if (is_string($storage_file) && preg_match('/^[A-Za-z]:\\\\|^\//', $storage_file)) {
             return $storage_file;

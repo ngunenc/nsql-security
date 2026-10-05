@@ -2,7 +2,7 @@
 
 namespace nsql\security;
 
-use nsql\database\config;
+use nsql\database\Config;
 
 /**
  * İstemci IP'sini ve HTTPS durumunu çözer.
@@ -10,7 +10,7 @@ use nsql\database\config;
  * X-Forwarded-* / X-Real-IP / CF-Connecting-IP başlıkları yalnızca isteği doğrudan
  * gönderen adres (REMOTE_ADDR) TRUSTED_PROXIES listesindeyse dikkate alınır.
  */
-final class ip_resolver
+final class IpResolver
 {
     /** @var array<string> */
     private array $trusted_proxies;
@@ -39,7 +39,7 @@ final class ip_resolver
      */
     public static function from_config(?array $server = null): self
     {
-        $value = config::get('TRUSTED_PROXIES', '');
+        $value = Config::get('TRUSTED_PROXIES', '');
         $list = is_array($value) ? $value : explode(',', (string) $value);
 
         return new self(array_map('strval', $list), $server);

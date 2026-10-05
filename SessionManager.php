@@ -2,10 +2,10 @@
 
 namespace nsql\security;
 
-use nsql\database\config;
+use nsql\database\Config;
 use RuntimeException;
 
-class session_manager
+class SessionManager
 {
     private bool $initialized = false;
     private array $config;
@@ -112,7 +112,7 @@ class session_manager
     {
         $secure = $this->config['secure'];
         if ($secure === null) {
-            return security_manager::is_https();
+            return SecurityManager::is_https();
         }
 
         return (bool) $secure;
@@ -129,7 +129,7 @@ class session_manager
         unset($headers['X-XSS-Protection']);
 
         $hsts = $this->config['hsts'];
-        if ($hsts !== false && $hsts !== null && security_manager::is_https()) {
+        if ($hsts !== false && $hsts !== null && SecurityManager::is_https()) {
             $headers['Strict-Transport-Security'] = is_string($hsts) ? $hsts : self::hsts_default;
         } else {
             unset($headers['Strict-Transport-Security']);
@@ -218,16 +218,16 @@ class session_manager
         $data = '';
         foreach ($this->config['fingerprint_fields'] as $field) {
             $data .= $field === 'REMOTE_ADDR'
-                ? ip_resolver::from_config()->client_ip()
+                ? IpResolver::from_config()->client_ip()
                 : ($_SERVER[$field] ?? '');
             $data .= "\0";
         }
 
         $mode = $this->config['fingerprint_ip'];
         if ($mode === 'full' || $mode === true) {
-            $data .= ip_resolver::from_config()->client_ip();
+            $data .= IpResolver::from_config()->client_ip();
         } elseif ($mode === 'prefix') {
-            $data .= self::ip_prefix(ip_resolver::from_config()->client_ip());
+            $data .= self::ip_prefix(IpResolver::from_config()->client_ip());
         }
 
         return hash('sha256', $data);
@@ -330,7 +330,7 @@ class session_manager
 
     private static function csrf_ttl(): int
     {
-        return max(0, (int) config::get('csrf_token_ttl', self::csrf_token_ttl));
+        return max(0, (int) Config::get('csrf_token_ttl', self::csrf_token_ttl));
     }
 
     /**

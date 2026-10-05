@@ -13,7 +13,7 @@ namespace nsql\security;
  * v1 biçimi (<= 1.5.22): base64(iv[16] | tag[16] | ciphertext), anahtar olarak base64 metnin kendisi.
  * Yalnızca çözme için desteklenir; reencrypt() ile v2'ye taşınabilir.
  */
-class encryption
+class Encryption
 {
     private const CIPHER = 'aes-256-gcm';
     private const V2_PREFIX = 'v2:';
@@ -28,14 +28,14 @@ class encryption
     private array $previous_keys;
 
     /**
-     * @param string|null $key Base64 anahtar; null ise key_manager::get_key() ve arşiv anahtarları kullanılır
+     * @param string|null $key Base64 anahtar; null ise KeyManager::get_key() ve arşiv anahtarları kullanılır
      * @param array<string> $previous_keys Eski verileri çözmek için önceki anahtarlar (base64)
      */
     public function __construct(?string $key = null, array $previous_keys = [])
     {
         if ($key === null) {
-            $key = key_manager::get_key();
-            $previous_keys = array_merge($previous_keys, key_manager::get_archived_keys());
+            $key = KeyManager::get_key();
+            $previous_keys = array_merge($previous_keys, KeyManager::get_archived_keys());
         }
 
         self::raw_key($key);
@@ -112,7 +112,7 @@ class encryption
      */
     public function rotate_key(): array
     {
-        $rotation_info = key_manager::rotate_key($this->key);
+        $rotation_info = KeyManager::rotate_key($this->key);
         array_unshift($this->previous_keys, $this->key);
         $this->key = $rotation_info['new_key'];
 

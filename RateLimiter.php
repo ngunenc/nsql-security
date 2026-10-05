@@ -2,8 +2,8 @@
 
 namespace nsql\security;
 
-use nsql\database\config;
-use nsql\database\nsql;
+use nsql\database\Config;
+use nsql\database\Nsql;
 
 /**
  * Veritabanı destekli token bucket.
@@ -13,7 +13,7 @@ use nsql\database\nsql;
  * - RATE_LIMIT_BURST aynı saniye içinde izin verilen en fazla istek sayısıdır.
  * - Satır `SELECT ... FOR UPDATE` ile kilitlenir; eşzamanlı istekler aynı token'ı harcayamaz.
  */
-class rate_limiter
+class RateLimiter
 {
     /** Eski şemalardaki FLOAT kolonun yuvarlama hatası */
     private const TOKEN_EPSILON = 1e-6;
@@ -21,7 +21,7 @@ class rate_limiter
     /** @var array<string, bool> Süreç içinde kurulmuş tablolar */
     private static array $installed_tables = [];
 
-    private ?nsql $db;
+    private ?Nsql $db;
     private string $table;
     private int $capacity;
     private int $window;
@@ -31,9 +31,9 @@ class rate_limiter
 
     /**
      * @param callable(): int|null $clock Unix zamanı (saniye) döndüren saat; testlerde enjekte edilir
-     * @param array{table?: string, max_requests?: int, window?: int, burst?: int} $options config değerlerini ezer
+     * @param array{table?: string, max_requests?: int, window?: int, burst?: int} $options Config değerlerini ezer
      */
-    public function __construct(?nsql $db = null, ?callable $clock = null, array $options = [])
+    public function __construct(?Nsql $db = null, ?callable $clock = null, array $options = [])
     {
         $this->db = $db;
         $this->clock = $clock ?? static fn (): int => time();
@@ -43,9 +43,9 @@ class rate_limiter
             throw new \InvalidArgumentException("Geçersiz rate limit tablo adı: {$this->table}");
         }
 
-        $this->capacity = max(1, (int) ($options['max_requests'] ?? config::get('RATE_LIMIT_MAX_REQUESTS', config::rate_limit_max_requests)));
-        $this->window = max(1, (int) ($options['window'] ?? config::get('RATE_LIMIT_WINDOW', config::rate_limit_window)));
-        $this->burst_limit = max(1, (int) ($options['burst'] ?? config::get('RATE_LIMIT_BURST', config::rate_limit_burst)));
+        $this->capacity = max(1, (int) ($options['max_requests'] ?? Config::get('RATE_LIMIT_MAX_REQUESTS', Config::rate_limit_max_requests)));
+        $this->window = max(1, (int) ($options['window'] ?? Config::get('RATE_LIMIT_WINDOW', Config::rate_limit_window)));
+        $this->burst_limit = max(1, (int) ($options['burst'] ?? Config::get('RATE_LIMIT_BURST', Config::rate_limit_burst)));
     }
 
     /**
@@ -111,7 +111,7 @@ class rate_limiter
         self::$installed_tables[$this->installed_key($db)] = true;
     }
 
-    private function installed_key(nsql $db): string
+    private function installed_key(Nsql $db): string
     {
         return $db->get_driver_name() . ':' . $this->table;
     }
@@ -138,7 +138,7 @@ class rate_limiter
         $db->begin();
 
         try {
-            // nsql::get_row()/insert() hataları yutar; kilit zaman aşımı gibi hatalar burada yayılmalı.
+            // Nsql::get_row()/insert() hataları yutar; kilit zaman aşımı gibi hatalar burada yayılmalı.
             $pdo = $db->get_pdo() ?? throw new \RuntimeException('PDO bağlantısı yok');
 
             $pdo->prepare(
@@ -196,7 +196,7 @@ class rate_limiter
         return $this->capacity / $this->window;
     }
 
-    private function require_db(): nsql
+    private function require_db(): Nsql
     {
         if ($this->db === null) {
             throw new \RuntimeException('Database connection is required for rate limiting');
