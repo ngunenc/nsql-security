@@ -1,0 +1,52 @@
+{
+	"name": "ngunenc/nsql-security",
+	"description": "nsql güvenlik bileşenleri: şifreleme, anahtar yönetimi, oturum/CSRF, hız sınırlama, denetim kaydı",
+	"keywords": ["nsql", "security", "encryption", "csrf", "session", "rate-limit", "audit"],
+	"type": "library",
+	"license": "MIT",
+	"authors": [
+		{
+			"name": "nsql contributors"
+		}
+	],
+	"require": {
+		"php": ">=8.2",
+		"ext-mbstring": "*",
+		"ext-openssl": "*",
+		"ext-pdo": "*",
+		"ngunenc/nsql": "^4.0"
+	},
+	"suggest": {
+		"ext-redis": "RedisRateLimiter için"
+	},
+	"autoload": {
+		"psr-4": {
+			"nsql\\security\\": "src/"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"Tests\\": "tests/"
+		}
+	},
+	"require-dev": {
+		"phpstan/phpstan": "^2.1",
+		"phpunit/phpunit": "^11.5",
+		"squizlabs/php_codesniffer": "^4.0"
+	},
+	"scripts": {
+		"test": "phpunit -c phpunit.xml",
+		"test:portable": "@php vendor/bin/phpunit -c phpunit.xml --testsuite portable",
+		"lint": "phpcs",
+		"stan": "phpstan analyse -c phpstan.neon --memory-limit=1G"
+	},
+	"config": {
+		"optimize-autoloader": true,
+		"platform": {
+			"php": "8.2.0"
+		},
+		"sort-packages": true
+	},
+	"minimum-stability": "stable",
+	"prefer-stable": true
+}
