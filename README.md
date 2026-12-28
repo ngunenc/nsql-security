@@ -1,5 +1,8 @@
 # nsql-security
 
+> **Bu paket kullanılmıyor, kurmayın.** `nsql\security` sınıfları [nsql](https://github.com/ngunenc/nsql) 4.1.0 ve sonrasında
+> yeniden çekirdektedir: `composer require ngunenc/nsql:^4.1` yeterlidir. Aşağıdaki metin yalnızca geçmiş kayıt içindir.
+
 [nsql](https://github.com/ngunenc/nsql) için güvenlik bileşenleri: şifreleme ve anahtar yönetimi, güvenli oturum ve CSRF,
 hız sınırlama (veritabanı veya Redis), denetim kaydı, HTML kaçışlama. nsql 3.x'te çekirdekle gelen `nsql\security`
 ad alanı, 4.0'dan itibaren bu pakettedir; sınıf adları, yapılandırma anahtarları ve veri biçimi aynıdır.
